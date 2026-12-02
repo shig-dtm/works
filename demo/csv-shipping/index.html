@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSV変換ツール（見本）｜注文データ→発送用データ</title>
+<meta name="description" content="ネットショップの注文CSVを、発送用CSVの形に変換するツールの見本です。列の対応付け・表記の統一・同じ注文のまとめ・入力ミスのチェックをブラウザ内だけで行います。">
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --bg:#f6f8fb;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;
+  --accent:#1d4ed8;--accent-weak:#e8efff;--warn:#92400e;--warn-bg:#fef3c7;--danger:#b91c1c;--danger-bg:#fee2e2;--ok:#047857;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;line-height:1.6;font-size:15px}
+.demo-bar{background:#fef3c7;color:#78350f;font-size:13px;padding:8px 16px;text-align:center}
+.demo-bar a{color:inherit;font-weight:700}
+header.app{background:var(--card);border-bottom:1px solid var(--line)}
+header.app .inner{max-width:1080px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header.app h1{font-size:18px;margin:0}
+header.app h1 small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.badge{display:inline-block;background:var(--accent-weak);color:var(--accent);border-radius:999px;font-size:12px;padding:2px 10px;font-weight:700}
+main{max-width:1080px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px}
+.drop{border:2px dashed #cbd5e1;border-radius:12px;padding:24px 16px;text-align:center;background:#fafcff}
+.drop.over{border-color:var(--accent);background:var(--accent-weak)}
+.drop p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:9px 14px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:700}
+.btn.sub{background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.file-info{margin-top:10px;font-size:13px;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 16px}
+.map-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.map-item .label{font-weight:700;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.map-item .label em{font-style:normal;font-weight:400;font-size:12px;color:var(--muted)}
+.map-item .sources{display:grid;gap:6px;margin-top:6px}
+.map-item .src{display:flex;gap:6px}
+select,input[type=number]{font:inherit;font-size:14px;color:var(--text);border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;background:#fff;width:100%;min-width:0}
+.icon-btn{border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:34px;flex:none;cursor:pointer;color:var(--muted)}
+.add-src{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;padding:0;justify-self:start}
+.opts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:14px;align-items:center}
+.opts label{display:flex;gap:6px;align-items:center}
+.opts input[type=number]{width:72px}
+.summary{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:120px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.stat.ng b{color:var(--danger)}
+.stat.good b{color:var(--ok)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:460px}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#f8fafc;position:sticky;top:0;z-index:1}
+tr.ng td{background:var(--danger-bg)}
+tr.warn td{background:var(--warn-bg)}
+td.status{font-size:12px;white-space:normal;min-width:180px}
+td.status .e{color:var(--danger);display:block}
+td.status .w{color:var(--warn);display:block}
+td.status .o{color:var(--ok)}
+.download{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px}
+.download label{font-size:14px;display:flex;gap:6px;align-items:center}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="demo-bar">これは<strong>見本</strong>です。読み込む列・出力する形式・チェック内容は、お使いのショップや配送サービスに合わせて作り変えます。 <a href="../../">制作者のページへ</a></div>
+
+<header class="app"><div class="inner">
+  <h1>注文データ → 発送用データ 変換ツール<small>注文CSVを読み込むと、発送用CSVの形に整えて書き出します</small></h1>
+  <span class="badge">ファイルはこの端末の外に送信されません</span>
+</div></header>
+
+<main>
+<section class="card">
+  <h2><span class="num">1</span>注文CSVを読み込む</h2>
+  <div class="drop" id="drop">
+    <p>ここにCSVファイルをドラッグ＆ドロップ（文字コードは UTF-8 / Shift_JIS を自動判別）</p>
+    <div class="btn-row">
+      <button type="button" class="btn" id="pickBtn">ファイルを選ぶ</button>
+      <button type="button" class="btn sub" id="sampleBtn">サンプルデータで試す</button>
+    </div>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+    <div class="file-info" id="fileInfo"></div>
+  </div>
+</section>
+
+<section class="card" id="mapCard" hidden>
+  <h2><span class="num">2</span>列の対応を確認する</h2>
+  <p class="hint" style="margin:0 0 10px">見出しの名前から自動で対応付けています。違っていれば選び直してください。住所のように複数の列をつなげる項目は「＋列を追加」で増やせます。</p>
+  <div class="map-grid" id="mapGrid"></div>
+  <div class="opts">
+    <label><input type="checkbox" id="optMerge" checked>同じ注文番号の行を1件の発送にまとめる</label>
+    <label>品名の最大文字数 <input type="number" id="optMaxItem" min="5" max="100" value="25"></label>
+  </div>
+</section>
+
+<section class="card" id="resultCard" hidden>
+  <h2><span class="num">3</span>結果を確認して書き出す</h2>
+  <div class="summary" id="summary"></div>
+  <div class="table-wrap"><table id="resultTable"></table></div>
+  <div class="download">
+    <button type="button" class="btn" id="downloadBtn">発送用CSVをダウンロード</button>
+    <label><input type="checkbox" id="optIncludeNg">エラーのある行も含める</label>
+  </div>
+  <p class="hint">書き出し形式：UTF-8（BOM付き・Excelでそのまま開けます）。配送サービスの取り込み仕様に合わせた形式（Shift_JIS・列順・日付の書き方など）にも対応できます。</p>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+// ---------------------------------------------------------------------------
+// 出力する発送用CSVの列（汎用の形）。実際の納品では、お使いの配送サービスの
+// 取り込み仕様に合わせてここを書き換える。
+//   keys: 入力CSVの見出しから自動で対応付けるためのキーワード（複数列をつなげる項目は順番に拾う）
+// ---------------------------------------------------------------------------
+const OUTPUT_FIELDS = [
+  { id: 'order', label: '注文番号', keys: [['注文番号', '注文ID', '受注番号', 'order']], required: true },
+  { id: 'zip', label: 'お届け先郵便番号', keys: [['送付先郵便番号', 'お届け先郵便番号', '配送先郵便番号', '郵便番号']], type: 'zip', required: true },
+  { id: 'addr1', label: 'お届け先住所', keys: [['都道府県'], ['市区町村'], ['番地', '住所']], joiner: '', required: true, note: '都道府県＋市区町村＋番地' },
+  { id: 'addr2', label: 'お届け先建物名', keys: [['建物', 'マンション', '住所2']], joiner: '' },
+  { id: 'name', label: 'お届け先氏名', keys: [['送付先氏名', 'お届け先氏名', '配送先氏名', '送付先名', '氏名']], joiner: ' ', required: true },
+  { id: 'tel', label: 'お届け先電話番号', keys: [['送付先電話番号', 'お届け先電話番号', '配送先電話番号', '電話番号', 'TEL']], type: 'tel', required: true },
+  { id: 'item', label: '品名', keys: [['商品名', '品名', '商品']], type: 'item', required: true },
+  { id: 'qty', label: '数量', keys: [['数量', '個数']], type: 'qty', note: '品名に「×数量」として付けます' },
+  { id: 'date', label: '配達希望日', keys: [['配送希望日', '配達希望日', 'お届け希望日', '希望日']], type: 'date' },
+  { id: 'time', label: '配達時間帯', keys: [['配送希望時間', '配達時間帯', '時間帯', '希望時間']] },
+];
+// 書き出す列（数量は品名に含めるので出さない）
+const EXPORT_FIELDS = OUTPUT_FIELDS.filter((f) => f.id !== 'qty');
+
+const SAMPLE_CSV = `注文番号,注文日,購入者名,送付先氏名,送付先郵便番号,送付先都道府県,送付先市区町村,送付先番地,送付先建物名,送付先電話番号,商品名,数量,配送希望日,配送希望時間
+A-1001,2026/12/01,見本 太郎,見本 太郎,1000001,東京都,千代田区,見本町１－２－３,サンプルハイツ101,090-0000-0001,ハンドクリーム（無香料）,2,2026/12/05,午前中
+A-1002,2026/12/01,例示 花子,例示 花子,５３０－０００１,大阪府,大阪市北区,例示町4-5-6,,０６－００００－０００２,ギフトセットA,1,,14-16時
+A-1002,2026/12/01,例示 花子,例示 花子,５３０－０００１,大阪府,大阪市北区,例示町4-5-6,,０６－００００－０００２,ラッピング袋,1,,14-16時
+A-1003,2026/12/02,仮名 次郎,仮名 三郎,460-0001,愛知県,名古屋市中区,仮名町7-8,仮名ビル3F,052-000-0003,アロマキャンドル　ラベンダー,3,2026-12-6,
+A-1004,2026/12/02,試験 桃子,試験 桃子,81200,福岡県,福岡市博多区,試験町9-10,,092-000-0004,ハンドクリーム（無香料）,1,12月20日,19-21時
+A-1005,2026/12/02,"見本 ""商店""",見本 商店 御中,9800001,宮城県,仙台市青葉区,見本通11-12,"見本ビル 2F, 受付",022000000,季節限定ギフトセット（オーガニック ハーブティー＆ハチミツ詰め合わせ）,1,,
+`;
+
+// --- 状態 ---
+let headers = [];
+let rows = [];
+let mapping = {}; // fieldId -> 入力列のインデックスの配列
+let result = [];
+
+const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------------------
+// CSVの読み書き
+// ---------------------------------------------------------------------------
+/** RFC 4180 形式のCSVを解析する（ダブルクォート内のカンマ・改行・"" に対応） */
+function parseCsv(text) {
+  const out = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+      } else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.some((v) => v !== '')) out.push(row);
+      row = [];
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some((v) => v !== '')) out.push(row);
+  return out;
+}
+
+function toCsv(table) {
+  const esc = (v) => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+  return table.map((r) => r.map(esc).join(',')).join('\r\n') + '\r\n';
+}
+
+/** UTF-8 として読めなければ Shift_JIS として読む */
+function decode(buffer) {
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(buffer).replace(/^﻿/, ''), encoding: 'UTF-8' };
+  } catch (e) {
+    return { text: new TextDecoder('shift_jis').decode(buffer), encoding: 'Shift_JIS' };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 表記の統一とチェック
+// ---------------------------------------------------------------------------
+/** 全角英数字を半角に、数字の前後のハイフンの仲間を「-」に、連続する空白を1つにする（商品名の（）などの記号はそのまま） */
+function normalize(s) {
+  return s
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[‐‑‒–—―−ー－ｰ](?=\d)|(?<=\d)[‐‑‒–—―−ー－ｰ]/g, '-')
+    .replace(/[\s　]+/g, ' ')
+    .trim();
+}
+
+function formatZip(v) {
+  const d = v.replace(/\D/g, '');
+  return d.length === 7 ? { value: d.slice(0, 3) + '-' + d.slice(3) } : { value: v, error: `郵便番号が7桁ではありません（${v || '空欄'}）` };
+}
+
+function formatTel(v) {
+  const d = v.replace(/\D/g, '');
+  if (/^0\d{9,10}$/.test(d)) return { value: d };
+  return { value: v, error: `電話番号の桁数が正しくありません（${v || '空欄'}）` };
+}
+
+/** 2026/12/5・2026-12-05・12月20日 などを YYYY/MM/DD にそろえる（年がなければ注文の年を補う） */
+function formatDate(v, fallbackYear) {
+  if (!v) return { value: '' };
+  let m = v.match(/^(\d{4})[/\-.年](\d{1,2})[/\-.月](\d{1,2})日?$/);
+  let y, mo, d;
+  if (m) { [, y, mo, d] = m; }
+  else if ((m = v.match(/^(\d{1,2})[/月](\d{1,2})日?$/))) { [, mo, d] = m; y = fallbackYear; }
+  else return { value: v, warn: `配達希望日を読み取れません（${v}）` };
+  const date = new Date(Number(y), Number(mo) - 1, Number(d));
+  if (date.getMonth() !== Number(mo) - 1) return { value: v, warn: `存在しない日付です（${v}）` };
+  const p = (n) => String(n).padStart(2, '0');
+  return { value: `${y}/${p(mo)}/${p(d)}`, ...(m && !v.match(/^\d{4}/) ? { warn: `年がないため${y}年として扱いました` } : {}) };
+}
+
+// ---------------------------------------------------------------------------
+// 列の自動対応付け
+// ---------------------------------------------------------------------------
+function guessMapping() {
+  const used = new Set();
+  const m = {};
+  for (const f of OUTPUT_FIELDS) {
+    m[f.id] = [];
+    for (const group of f.keys) {
+      // 見出しにキーワードを含む列のうち、まだ使っていない最初の列（「購入者名」より「送付先氏名」を優先するため、キーワードの順で探す）
+      let found = -1;
+      for (const key of group) {
+        found = headers.findIndex((h, i) => !used.has(i) && h.toLowerCase().includes(key.toLowerCase()));
+        if (found >= 0) break;
+      }
+      if (found >= 0) { m[f.id].push(found); used.add(found); }
+    }
+    if (!m[f.id].length) m[f.id].push(-1);
+  }
+  return m;
+}
+
+// ---------------------------------------------------------------------------
+// 変換
+// ---------------------------------------------------------------------------
+function convert() {
+  const merge = $('optMerge').checked;
+  const maxItem = Math.max(5, Number($('optMaxItem').value) || 25);
+  const get = (row, fid) => {
+    const f = OUTPUT_FIELDS.find((x) => x.id === fid);
+    return mapping[fid]
+      .filter((i) => i >= 0)
+      .map((i) => normalize(row[i] ?? ''))
+      .filter(Boolean)
+      .join(f.joiner ?? ' ');
+  };
+
+  // 注文番号ごとにまとめる（まとめない場合は1行ずつ）
+  const groups = [];
+  const byOrder = new Map();
+  rows.forEach((row, idx) => {
+    const key = get(row, 'order');
+    if (merge && key && byOrder.has(key)) byOrder.get(key).rows.push({ row, idx });
+    else {
+      const g = { rows: [{ row, idx }] };
+      groups.push(g);
+      if (merge && key) byOrder.set(key, g);
+    }
+  });
+
+  const year = String(new Date().getFullYear());
+  return groups.map((g) => {
+    const first = g.rows[0].row;
+    const errors = [];
+    const warns = [];
+    const out = {};
+    for (const f of EXPORT_FIELDS) out[f.id] = get(first, f.id);
+
+    // まとめた行同士で、お届け先が食い違っていないか
+    if (g.rows.length > 1) {
+      for (const fid of ['zip', 'addr1', 'name', 'tel']) {
+        if (g.rows.some(({ row }) => get(row, fid) !== out[fid])) warns.push('同じ注文番号でお届け先が異なる行があります（1件目の内容を使いました）');
+      }
+    }
+
+    // 品名：「商品名×数量」をつなげ、長すぎれば切り詰める
+    const items = g.rows.map(({ row }) => {
+      const name = get(row, 'item');
+      const q = get(row, 'qty').replace(/\D/g, '');
+      return name ? (q && q !== '1' ? `${name}×${q}` : name) : '';
+    }).filter(Boolean);
+    let item = items.join(' / ');
+    if (item.length > maxItem) {
+      item = item.slice(0, maxItem - 1) + '…';
+      warns.push(`品名を${maxItem}文字に切り詰めました`);
+    }
+    out.item = item;
+
+    const zip = formatZip(out.zip); out.zip = zip.value; if (zip.error) errors.push(zip.error);
+    const tel = formatTel(out.tel); out.tel = tel.value; if (tel.error) errors.push(tel.error);
+    const orderYear = (first.find((v) => /^\d{4}[/\-]/.test(normalize(v))) || '').slice(0, 4);
+    const date = formatDate(out.date, orderYear || year); out.date = date.value; if (date.warn) warns.push(date.warn);
+    for (const f of EXPORT_FIELDS) {
+      if (f.required && !out[f.id]) errors.push(`${f.label}が空欄です`);
+    }
+    return { out, errors: [...new Set(errors)], warns: [...new Set(warns)], lines: g.rows.map((r) => r.idx + 2) };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 画面
+// ---------------------------------------------------------------------------
+function renderMapping() {
+  const opts = (sel) => ['<option value="-1">（使わない）</option>', ...headers.map((h, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${escapeHtml(h)}</option>`)].join('');
+  $('mapGrid').innerHTML = OUTPUT_FIELDS.map((f) => `
+    <div class="map-item" data-field="${f.id}">
+      <div class="label">${f.label}${f.required ? '' : ' <em>（任意）</em>'}${f.note ? `<em>${f.note}</em>` : ''}</div>
+      <div class="sources">
+        ${mapping[f.id].map((sel, k) => `<div class="src"><select data-k="${k}" aria-label="${f.label}に使う列${k + 1}">${opts(sel)}</select>${k > 0 ? `<button type="button" class="icon-btn" data-remove="${k}" aria-label="この列を外す">×</button>` : ''}</div>`).join('')}
+        <button type="button" class="add-src" data-add>＋列を追加</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderResult() {
+  result = convert();
+  const ng = result.filter((r) => r.errors.length).length;
+  const warn = result.filter((r) => !r.errors.length && r.warns.length).length;
+  $('summary').innerHTML = `
+    <div class="stat"><b>${rows.length}</b><span>読み込んだ行</span></div>
+    <div class="stat"><b>${result.length}</b><span>発送データ</span></div>
+    <div class="stat good"><b>${result.length - ng}</b><span>書き出せる件数</span></div>
+    <div class="stat ng"><b>${ng}</b><span>エラー（要修正）</span></div>
+    <div class="stat"><b>${warn}</b><span>注意（確認推奨）</span></div>`;
+  $('resultTable').innerHTML = `<thead><tr><th>元の行</th><th>チェック結果</th>${EXPORT_FIELDS.map((f) => `<th>${f.label}</th>`).join('')}</tr></thead><tbody>${result
+    .map((r) => `<tr class="${r.errors.length ? 'ng' : r.warns.length ? 'warn' : ''}"><td>${r.lines.join(', ')}行目</td><td class="status">${
+      r.errors.map((e) => `<span class="e">✕ ${escapeHtml(e)}</span>`).join('') +
+      r.warns.map((w) => `<span class="w">！ ${escapeHtml(w)}</span>`).join('') ||
+      '<span class="o">OK</span>'
+    }</td>${EXPORT_FIELDS.map((f) => `<td>${escapeHtml(r.out[f.id])}</td>`).join('')}</tr>`)
+    .join('')}</tbody>`;
+  $('downloadBtn').disabled = !result.some((r) => !r.errors.length) && !$('optIncludeNg').checked;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function load(text, label) {
+  const table = parseCsv(text);
+  if (table.length < 2) { toast('データ行が見つかりませんでした'); return; }
+  headers = table[0].map((h) => h.trim());
+  rows = table.slice(1);
+  mapping = guessMapping();
+  $('fileInfo').textContent = `${label}：${rows.length}行・${headers.length}列`;
+  $('mapCard').hidden = false;
+  $('resultCard').hidden = false;
+  renderMapping();
+  renderResult();
+}
+
+async function loadFile(file) {
+  const { text, encoding } = decode(await file.arrayBuffer());
+  load(text, `${file.name}（${encoding}）`);
+}
+
+// --- イベント ---
+$('pickBtn').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', (e) => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; });
+$('sampleBtn').addEventListener('click', () => load(SAMPLE_CSV, 'サンプルデータ（架空の注文）'));
+const drop = $('drop');
+['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+$('mapGrid').addEventListener('change', (e) => {
+  const sel = e.target.closest('select');
+  if (!sel) return;
+  const fid = sel.closest('.map-item').dataset.field;
+  mapping[fid][Number(sel.dataset.k)] = Number(sel.value);
+  renderResult();
+});
+$('mapGrid').addEventListener('click', (e) => {
+  const item = e.target.closest('.map-item');
+  if (!item) return;
+  const fid = item.dataset.field;
+  if (e.target.matches('[data-add]')) mapping[fid].push(-1);
+  else if (e.target.matches('[data-remove]')) mapping[fid].splice(Number(e.target.dataset.remove), 1);
+  else return;
+  renderMapping();
+  renderResult();
+});
+$('optMerge').addEventListener('change', renderResult);
+$('optMaxItem').addEventListener('input', renderResult);
+$('optIncludeNg').addEventListener('change', renderResult);
+
+$('downloadBtn').addEventListener('click', () => {
+  const includeNg = $('optIncludeNg').checked;
+  const picked = result.filter((r) => includeNg || !r.errors.length);
+  const csv = toCsv([EXPORT_FIELDS.map((f) => f.label), ...picked.map((r) => EXPORT_FIELDS.map((f) => r.out[f.id]))]);
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  a.href = URL.createObjectURL(blob);
+  a.download = `発送用_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`${picked.length}件を書き出しました`);
+});
+</script>
+</body>
+</html>

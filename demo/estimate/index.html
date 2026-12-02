@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>見積もりツール（見本）｜ハウスクリーニング</title>
+<meta name="description" content="ハウスクリーニングの料金を、メニューを選ぶだけで自動計算する見積もりツールの見本です。架空の店舗の料金表で動いています。">
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --bg:#f6f8fb;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;
+  --accent:#0f766e;--accent-weak:#e6f4f2;--warn:#b45309;--danger:#b91c1c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;line-height:1.6;font-size:15px}
+.demo-bar{background:#fef3c7;color:#78350f;font-size:13px;padding:8px 16px;text-align:center}
+.demo-bar a{color:inherit;font-weight:700}
+header.app{background:var(--card);border-bottom:1px solid var(--line)}
+header.app .inner{max-width:1080px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header.app h1{font-size:18px;margin:0}
+header.app h1 small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+main{max-width:1080px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px}
+.stack{display:grid;gap:16px}
+label.field{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+input[type=text],input[type=date],input[type=number],select{font:inherit;color:var(--text);border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#fff;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.plan{position:relative}
+.plan input{position:absolute;opacity:0}
+.plan span{display:block;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff}
+.plan span b{display:block}
+.plan span em{font-style:normal;color:var(--muted);font-size:13px}
+.plan input:checked + span{border-color:var(--accent);background:var(--accent-weak);box-shadow:0 0 0 1px var(--accent)}
+.plan input:focus-visible + span{outline:2px solid var(--accent)}
+.opt{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.opt:first-of-type{border-top:0}
+.opt .name b{display:block;font-size:14px}
+.opt .name em{font-style:normal;color:var(--muted);font-size:13px}
+.qty{display:flex;align-items:center;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
+.qty button{border:0;background:#f1f5f9;width:36px;height:36px;font-size:18px;cursor:pointer;color:var(--text)}
+.qty button:disabled{color:#cbd5e1;cursor:default}
+.qty output{min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.row2{grid-template-columns:1fr}}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.badge{display:inline-block;background:var(--accent-weak);color:var(--accent);border-radius:999px;font-size:12px;padding:2px 10px;font-weight:700}
+/* 見積書 */
+.quote{position:sticky;top:12px}
+.quote .head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--text);padding-bottom:6px;margin-bottom:8px}
+.quote .head h2{margin:0;font-size:20px;letter-spacing:.2em}
+.quote .meta{font-size:12px;color:var(--muted);text-align:right}
+.quote .to{font-size:16px;margin:8px 0;border-bottom:1px solid var(--line);padding-bottom:4px}
+.quote table{width:100%;border-collapse:collapse;font-size:13px}
+.quote td{padding:6px 0;border-bottom:1px dashed var(--line);vertical-align:top}
+.quote td.amt{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:8px}
+.quote tr.discount td{color:var(--danger)}
+.quote .empty{color:var(--muted);font-size:13px;padding:12px 0}
+.quote .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:10px 12px;background:var(--accent-weak);border-radius:10px}
+.quote .total b{font-size:26px;color:var(--accent);font-variant-numeric:tabular-nums}
+.quote .note{font-size:12px;color:var(--muted);margin:10px 0 0}
+.quote .shop{font-size:12px;margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:10px 12px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:700}
+.btn.sub{background:#fff;color:var(--accent)}
+.btn.ghost{background:#fff;color:var(--text);border-color:#cbd5e1;font-weight:400}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+/* 料金表の編集 */
+details.settings summary{cursor:pointer;font-weight:700;font-size:14px}
+.price-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.price-table td{padding:4px 0}
+.price-table td:last-child{width:130px}
+.price-table input{text-align:right}
+/* スマホでは見積書が一番下になるので、合計を画面下に常に出す */
+.mobile-total{display:none}
+@media (max-width:860px){
+  .mobile-total{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);padding:10px 16px;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -4px 12px rgba(0,0,0,.06)}
+  .mobile-total b{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .mobile-total a{font-size:14px;font-weight:700;color:var(--accent)}
+  body{padding-bottom:64px}
+  .quote{position:static}
+}
+@media print{
+  .mobile-total{display:none!important}
+  .demo-bar,header.app,.inputs,.actions,.toast{display:none!important}
+  body{background:#fff}
+  main{display:block;padding:0}
+  .card{border:0;padding:0}
+  .quote{position:static}
+}
+</style>
+</head>
+<body>
+<div class="demo-bar">これは架空の店舗の料金表で動く<strong>見本</strong>です。料金・メニュー・項目はご依頼に合わせて作り変えます。 <a href="../../">制作者のページへ</a></div>
+
+<header class="app"><div class="inner">
+  <h1>サンプルクリーニング お見積もり<small>メニューを選ぶと、その場で料金を計算します（すべて税込）</small></h1>
+  <span class="badge">入力内容はこの端末の外に送信されません</span>
+</div></header>
+
+<main>
+<div class="stack inputs">
+  <section class="card">
+    <h2><span class="num">1</span>お客様情報</h2>
+    <div class="row2">
+      <label class="field">お名前<input type="text" id="customer" placeholder="例：山田 花子" autocomplete="off"></label>
+      <label class="field">作業希望日<input type="date" id="workDate"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>おうちまるごとプラン（間取り）</h2>
+    <div class="plans" id="plans" role="radiogroup" aria-label="間取りプラン"></div>
+    <p class="hint">部分的なクリーニングだけの場合は「なし」を選んでください。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>部分クリーニング</h2>
+    <div id="options"></div>
+    <p class="hint">部分クリーニングを<strong>3種類以上</strong>ご依頼いただくと、部分クリーニングの合計から<strong id="setRateLabel">10</strong>%引きになります。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>出張エリア・日時</h2>
+    <label class="field">作業場所<select id="area"></select></label>
+    <label class="check"><input type="checkbox" id="weekend">土日祝の作業を希望する</label>
+    <p class="hint" id="weekendHint"></p>
+  </section>
+
+  <section class="card">
+    <details class="settings">
+      <summary>料金表を編集する（お店側の設定）</summary>
+      <p class="hint">料金を変えると、見積もりにすぐ反映されます。設定はこのブラウザに保存されます。実際の納品では、料金表の形式もお店に合わせて作ります。</p>
+      <table class="price-table" id="priceTable"></table>
+      <div class="actions"><button type="button" class="btn ghost" id="resetPrices">初期の料金に戻す</button></div>
+    </details>
+  </section>
+</div>
+
+<section class="card quote" id="quote" aria-live="polite">
+  <div class="head"><h2>御見積書</h2><div class="meta"><div id="quoteNo"></div><div id="issued"></div></div></div>
+  <div class="to"><span id="toName">お客様</span> 様</div>
+  <table><tbody id="lines"></tbody></table>
+  <div class="total"><span>合計（税込）</span><b id="total">0円</b></div>
+  <p class="note" id="validity"></p>
+  <p class="note">※ 汚れの状態や設置状況により、当日に料金が変わる場合があります。</p>
+  <div class="shop">サンプルクリーニング（架空の店舗です）</div>
+  <div class="actions">
+    <button type="button" class="btn" id="printBtn">印刷・PDF保存</button>
+    <button type="button" class="btn sub" id="copyBtn">内容をコピー</button>
+  </div>
+</section>
+</main>
+<div class="mobile-total"><span>合計（税込） <b id="mobileTotal">0円</b></span><a href="#quote">見積書を見る</a></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+// ---------------------------------------------------------------------------
+// 料金表（架空の店舗）。実際の納品ではここをお店の料金に合わせて書き換える。
+// ---------------------------------------------------------------------------
+const DEFAULT_PRICES = {
+  plans: [
+    { id: 'none', name: 'なし', price: 0 },
+    { id: '1k', name: '1R・1K', price: 25000 },
+    { id: '1ldk', name: '1LDK・2K', price: 32000 },
+    { id: '2ldk', name: '2LDK・3K', price: 40000 },
+    { id: '3ldk', name: '3LDK', price: 48000 },
+    { id: '4ldk', name: '4LDK以上', price: 56000 },
+  ],
+  options: [
+    { id: 'aircon', name: 'エアコン（壁掛け）', unit: '台', price: 9000, max: 10 },
+    { id: 'aircon_auto', name: 'エアコン（お掃除機能付き）', unit: '台', price: 16000, max: 10 },
+    { id: 'hood', name: 'レンジフード・換気扇', unit: '台', price: 13000, max: 3 },
+    { id: 'kitchen', name: 'キッチン', unit: '箇所', price: 12000, max: 3 },
+    { id: 'bath', name: '浴室', unit: '箇所', price: 13000, max: 3 },
+    { id: 'toilet', name: 'トイレ', unit: '箇所', price: 8000, max: 5 },
+    { id: 'washroom', name: '洗面所', unit: '箇所', price: 6000, max: 5 },
+    { id: 'window', name: '窓・サッシ', unit: '枚', price: 2000, max: 30 },
+  ],
+  areas: [
+    { id: 'city', name: '市内', price: 0 },
+    { id: 'near', name: '市外（近隣）', price: 2000 },
+    { id: 'far', name: '遠方', price: 4000 },
+  ],
+  weekend: 3000,
+  setMinKinds: 3,
+  setRate: 10,
+};
+const STORAGE_KEY = 'sample-cleaning-prices-v1';
+const VALID_DAYS = 30;
+
+function loadPrices() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && saved.plans && saved.options && saved.areas) return saved;
+  } catch (e) { /* 保存データが壊れている・使えない場合は初期値 */ }
+  return structuredClone(DEFAULT_PRICES);
+}
+function savePrices() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prices)); } catch (e) { /* 保存できなくても計算は続ける */ }
+}
+
+let prices = loadPrices();
+const state = { plan: 'none', qty: {}, area: 'city', weekend: false };
+
+const yen = (n) => n.toLocaleString('ja-JP') + '円';
+const $ = (id) => document.getElementById(id);
+
+/** 見積もりの明細と合計を計算する（画面描画とは分けておき、確認しやすくする） */
+function calculate() {
+  const lines = [];
+  const plan = prices.plans.find((p) => p.id === state.plan);
+  if (plan && plan.price > 0) lines.push({ label: `おうちまるごとプラン（${plan.name}）`, amount: plan.price });
+
+  let partial = 0;
+  let kinds = 0;
+  for (const o of prices.options) {
+    const q = state.qty[o.id] || 0;
+    if (!q) continue;
+    kinds++;
+    partial += o.price * q;
+    lines.push({ label: `${o.name} ${yen(o.price)} × ${q}${o.unit}`, amount: o.price * q });
+  }
+  if (kinds >= prices.setMinKinds && partial > 0) {
+    // 1円未満は切り捨て
+    const discount = Math.floor((partial * prices.setRate) / 100);
+    lines.push({ label: `セット割（部分クリーニング${kinds}種類・${prices.setRate}%引き）`, amount: -discount, discount: true });
+  }
+  const area = prices.areas.find((a) => a.id === state.area);
+  if (lines.length && area && area.price > 0) lines.push({ label: `出張費（${area.name}）`, amount: area.price });
+  if (lines.length && state.weekend) lines.push({ label: '土日祝の作業', amount: prices.weekend });
+
+  const total = lines.reduce((s, l) => s + l.amount, 0);
+  return { lines, total };
+}
+
+/** 料金に応じて変わる表示（プラン・部分クリーニングの単価・エリア・注記） */
+function renderChoices() {
+  $('plans').innerHTML = prices.plans.map((p) => `
+    <label class="plan"><input type="radio" name="plan" value="${p.id}" ${p.id === state.plan ? 'checked' : ''}>
+    <span><b>${p.name}</b><em>${p.price ? yen(p.price) : '部分のみ'}</em></span></label>`).join('');
+  document.querySelectorAll('.opt').forEach((el) => {
+    const o = prices.options.find((x) => x.id === el.dataset.id);
+    el.querySelector('.name em').textContent = `${yen(o.price)} / ${o.unit}`;
+  });
+  $('area').innerHTML = prices.areas.map((a) => `<option value="${a.id}" ${a.id === state.area ? 'selected' : ''}>${a.name}${a.price ? `（+${yen(a.price)}）` : '（出張費なし）'}</option>`).join('');
+  $('weekendHint').textContent = `土日祝は +${yen(prices.weekend)} になります。`;
+  $('setRateLabel').textContent = prices.setRate;
+}
+
+function renderInputs() {
+  $('options').innerHTML = prices.options.map((o) => `
+    <div class="opt" data-id="${o.id}">
+      <div class="name"><b>${o.name}</b><em></em></div>
+      <div class="qty" role="group" aria-label="${o.name}の数">
+        <button type="button" data-step="-1" aria-label="${o.name}を減らす">−</button>
+        <output>${state.qty[o.id] || 0}</output>
+        <button type="button" data-step="1" aria-label="${o.name}を増やす">＋</button>
+      </div>
+    </div>`).join('');
+  renderChoices();
+  renderPriceTable();
+}
+
+function renderPriceTable() {
+  const row = (group, i, label, value) => `<tr><td>${label}</td><td><input type="number" min="0" step="100" value="${value}" data-group="${group}" data-index="${i}" aria-label="${label}の料金"></td></tr>`;
+  $('priceTable').innerHTML = [
+    ...prices.plans.map((p, i) => (p.id === 'none' ? '' : row('plans', i, `プラン ${p.name}`, p.price))),
+    ...prices.options.map((o, i) => row('options', i, `${o.name}（1${o.unit}）`, o.price)),
+    ...prices.areas.map((a, i) => row('areas', i, `出張費 ${a.name}`, a.price)),
+    row('weekend', -1, '土日祝の追加料金', prices.weekend),
+  ].join('');
+}
+
+function quoteNumber(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `No. ${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+function formatDate(d) {
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+function renderQuote() {
+  const { lines, total } = calculate();
+  const now = new Date();
+  const until = new Date(now); until.setDate(until.getDate() + VALID_DAYS);
+  $('quoteNo').textContent = quoteNumber(now);
+  $('issued').textContent = '発行日 ' + formatDate(now);
+  const name = $('customer').value.trim();
+  $('toName').textContent = name || 'お客様';
+  $('lines').innerHTML = lines.length
+    ? lines.map((l) => `<tr class="${l.discount ? 'discount' : ''}"><td>${escapeHtml(l.label)}</td><td class="amt">${l.amount < 0 ? '−' + yen(-l.amount) : yen(l.amount)}</td></tr>`).join('')
+    : '<tr><td class="empty">左のメニューから選ぶと、ここに明細が出ます。</td></tr>';
+  $('total').textContent = yen(total);
+  $('mobileTotal').textContent = yen(total);
+  const wd = $('workDate').value;
+  $('validity').textContent = `有効期限：${formatDate(until)}まで` + (wd ? ` ／ 作業希望日：${formatDate(new Date(wd + 'T00:00'))}` : '');
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function quoteText() {
+  const { lines, total } = calculate();
+  const name = $('customer').value.trim() || 'お客様';
+  return [
+    `【御見積書】${name} 様`,
+    ...lines.map((l) => `・${l.label}：${l.amount < 0 ? '−' + yen(-l.amount) : yen(l.amount)}`),
+    `合計（税込）：${yen(total)}`,
+    $('validity').textContent,
+    'サンプルクリーニング',
+  ].join('\n');
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function updateQtyButtons() {
+  document.querySelectorAll('.opt').forEach((el) => {
+    const o = prices.options.find((x) => x.id === el.dataset.id);
+    const q = state.qty[o.id] || 0;
+    el.querySelector('output').textContent = q;
+    el.querySelector('[data-step="-1"]').disabled = q <= 0;
+    el.querySelector('[data-step="1"]').disabled = q >= o.max;
+  });
+}
+
+// --- イベント ---
+$('plans').addEventListener('change', (e) => { state.plan = e.target.value; renderQuote(); });
+$('options').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-step]');
+  if (!btn) return;
+  const id = btn.closest('.opt').dataset.id;
+  const o = prices.options.find((x) => x.id === id);
+  state.qty[id] = Math.min(o.max, Math.max(0, (state.qty[id] || 0) + Number(btn.dataset.step)));
+  updateQtyButtons(); renderQuote();
+});
+$('area').addEventListener('change', (e) => { state.area = e.target.value; renderQuote(); });
+$('weekend').addEventListener('change', (e) => { state.weekend = e.target.checked; renderQuote(); });
+$('customer').addEventListener('input', renderQuote);
+$('workDate').addEventListener('change', () => {
+  const v = $('workDate').value;
+  if (v) {
+    const day = new Date(v + 'T00:00').getDay();
+    // 土日を選んだら自動でチェック（祝日は判定しないので手動でチェックしてもらう）
+    if (day === 0 || day === 6) { $('weekend').checked = true; state.weekend = true; }
+  }
+  renderQuote();
+});
+$('priceTable').addEventListener('input', (e) => {
+  const input = e.target;
+  const v = Math.max(0, Math.round(Number(input.value) || 0));
+  const { group, index } = input.dataset;
+  if (group === 'weekend') prices.weekend = v;
+  else prices[group][Number(index)].price = v;
+  savePrices();
+  // 料金表の入力欄は作り直さない（入力中のカーソル位置を保つため）
+  renderChoices();
+  renderQuote();
+});
+$('resetPrices').addEventListener('click', () => {
+  prices = structuredClone(DEFAULT_PRICES);
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* noop */ }
+  renderInputs(); updateQtyButtons(); renderQuote();
+  toast('初期の料金に戻しました');
+});
+$('printBtn').addEventListener('click', () => window.print());
+$('copyBtn').addEventListener('click', async () => {
+  const text = quoteText();
+  try { await navigator.clipboard.writeText(text); toast('見積もり内容をコピーしました'); }
+  catch (e) { window.prompt('以下をコピーしてください', text); }
+});
+
+renderInputs(); updateQtyButtons(); renderQuote();
+</script>
+</body>
+</html>

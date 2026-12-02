@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小さな業務ツール制作｜shig-dtm</title>
+<meta name="description" content="見積もり計算・CSV変換など、Excelや手作業で時間がかかっている作業を、ブラウザで動く小さなツールにします。インストール不要・サーバー不要、HTMLファイル1つで動きます。">
+<meta property="og:title" content="小さな業務ツール制作｜shig-dtm">
+<meta property="og:description" content="見積もり計算・CSV変換など、手作業をブラウザで動く小さなツールにします。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shig-dtm.github.io/works/">
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#0f766e;--accent-weak:#e6f4f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;line-height:1.75;font-size:16px}
+a{color:var(--accent)}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .wrap{display:flex;justify-content:space-between;align-items:center;height:56px}
+header.top b{font-size:16px}
+header.top a.cta{font-size:14px;font-weight:700;text-decoration:none;border:1px solid var(--accent);border-radius:999px;padding:4px 14px}
+.hero{padding:56px 0 40px}
+.hero p.kicker{color:var(--accent);font-weight:700;margin:0 0 8px;font-size:14px}
+.hero h1{font-size:clamp(26px,5vw,38px);line-height:1.35;margin:0 0 16px}
+.hero p.lead{color:#374151;margin:0;max-width:640px}
+.points{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;padding:0;list-style:none}
+.points li{background:var(--accent-weak);color:var(--accent);border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700}
+section{padding:28px 0}
+section h2{font-size:22px;margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column}
+.card .tag{font-size:12px;color:var(--muted);font-weight:700}
+.card h3{font-size:18px;margin:4px 0 8px}
+.card p{margin:0 0 10px;font-size:15px;color:#374151}
+.card ul{margin:0 0 12px;padding-left:1.2em;font-size:14px;color:#374151}
+.card .go{margin-top:auto;font-weight:700;text-decoration:none}
+.card .go::after{content:" →"}
+.work{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.work h3{margin:0 0 6px;font-size:19px}
+.work .tech{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.work .tech li{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--muted)}
+.work p{margin:0 0 8px;color:#374151}
+.can{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding:0;list-style:none;margin:0}
+.can li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.can li b{display:block}
+.can li span{font-size:13px;color:var(--muted)}
+ol.flow{counter-reset:step;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ol.flow li{counter-increment:step;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 56px;position:relative}
+ol.flow li::before{content:counter(step);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+ol.flow li b{display:block}
+ol.flow li span{font-size:14px;color:var(--muted)}
+.price{background:var(--card);border:2px solid var(--accent);border-radius:14px;padding:20px}
+.price .amount{font-size:30px;font-weight:800;color:var(--accent)}
+.price p{margin:6px 0 0;color:#374151;font-size:15px}
+.note-list{font-size:14px;color:var(--muted);padding-left:1.2em;margin:12px 0 0}
+.contact{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 16px}
+.contact .btn{display:inline-block;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;border-radius:999px;padding:12px 28px;margin-top:8px}
+.contact .btn[aria-disabled=true]{background:#9ca3af;pointer-events:none}
+footer{padding:28px 0 40px;color:var(--muted);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b>shig-dtm</b><a class="cta" href="#contact">ご依頼について</a></div></header>
+
+<main class="wrap">
+<div class="hero">
+  <p class="kicker">小さな業務ツール制作</p>
+  <h1>毎日の手作業を、<br>ブラウザで動く小さなツールに。</h1>
+  <p class="lead">見積もりの計算、CSVの整形など、Excelや手作業で毎回時間がかかっている作業を自動化するツールを作ります。お渡しするのはHTMLファイル1つ。ダブルクリックで開くだけで使えます。</p>
+  <ul class="points">
+    <li>インストール不要</li>
+    <li>サーバー代0円</li>
+    <li>データは外部に送信しない</li>
+    <li>スマホでも使える</li>
+  </ul>
+</div>
+
+<section id="samples">
+  <h2>見本（実際に触れます）</h2>
+  <div class="cards">
+    <div class="card">
+      <span class="tag">計算・見積もりツール</span>
+      <h3>ハウスクリーニングの見積もり</h3>
+      <p>メニューと数を選ぶだけで、セット割・出張費・土日料金まで自動で計算し、見積書として印刷できます。</p>
+      <ul>
+        <li>料金表は画面上から変更可能</li>
+        <li>印刷・PDF保存、LINEやメールに貼れる文面のコピー</li>
+      </ul>
+      <a class="go" href="demo/estimate/">見本を開く</a>
+    </div>
+    <div class="card">
+      <span class="tag">CSV・データ変換ツール</span>
+      <h3>通販の注文データ → 発送用データ</h3>
+      <p>注文CSVを読み込むと、発送用CSVの形に整えて書き出します。手作業での転記・修正をなくします。</p>
+      <ul>
+        <li>全角数字・郵便番号・日付などの表記を自動で統一</li>
+        <li>同じ注文の複数商品を1件にまとめる</li>
+        <li>郵便番号や電話番号の入力ミスを一覧で表示</li>
+      </ul>
+      <a class="go" href="demo/csv-shipping/">見本を開く</a>
+    </div>
+  </div>
+  <p class="note-list">見本は架空の店舗・架空のデータで動いています。実際のご依頼では、項目・料金・ファイルの形式をお使いの業務に合わせて作ります。</p>
+</section>
+
+<section id="works">
+  <h2>制作実績</h2>
+  <div class="work">
+    <h3><a href="https://shig-dtm.github.io/">DTM作曲支援ラボ</a></h3>
+    <p>作曲初心者のための無料Webアプリ。雰囲気や有名コード進行を選ぶと、コード進行・伴奏・ドラム・ベースを自動生成し、主要DAWで使えるMIDIファイルとして書き出せます。企画・設計・開発・公開・集客まで一人で担当しました。</p>
+    <p>X（旧Twitter）での紹介ポストは2.2万回表示・ブックマーク600件以上（2026年12月時点）。作曲の基礎を解説する記事も16本公開しています。</p>
+    <ul class="tech">
+      <li>React</li><li>TypeScript</li><li>Vite</li><li>Tone.js（ブラウザでの音声再生）</li><li>MIDIファイル生成</li><li>自動テスト</li><li>SEO・アクセス解析</li>
+    </ul>
+  </div>
+</section>
+
+<section id="can">
+  <h2>こんな作業を自動化できます</h2>
+  <ul class="can">
+    <li><b>見積もり・料金計算</b><span>オプションや割引が多くて手計算が大変な料金表</span></li>
+    <li><b>CSVの整形・変換</b><span>ネットショップ・会計・名簿などのデータを別の形式へ</span></li>
+    <li><b>表記の統一・チェック</b><span>全角半角、郵便番号、電話番号などの入力ミス探し</span></li>
+    <li><b>集計・一覧づくり</b><span>複数の行をまとめる、条件で絞り込む</span></li>
+  </ul>
+  <p class="note-list">Googleスプレッドシートの自動化（Google Apps Script）にも、順次対応していく予定です。</p>
+</section>
+
+<section id="flow">
+  <h2>ご依頼の流れ</h2>
+  <ol class="flow">
+    <li><b>ご相談</b><span>今やっている作業と、困っている点を教えてください。実際のファイルの見本（個人情報を消したもの）があるとスムーズです。</span></li>
+    <li><b>お見積もり・内容の確定</b><span>作るものの範囲と金額をお伝えします。</span></li>
+    <li><b>制作</b><span>内容の確定から14日以内に納品します。</span></li>
+    <li><b>納品</b><span>HTMLファイル1つと、使い方のメモをお渡しします。</span></li>
+    <li><b>修正</b><span>納品後の修正は2回まで無料です。</span></li>
+  </ol>
+</section>
+
+<section id="price">
+  <h2>料金</h2>
+  <div class="price">
+    <div>お試し価格 <span class="amount">5,000円〜10,000円</span></div>
+    <p>実績づくりのため、現在はお試し価格で受け付けています。作る範囲を小さく決めた、1つの作業を自動化するツールが対象です。</p>
+  </div>
+  <ul class="note-list">
+    <li>ログインが必要なもの・サーバーにデータを保存する仕組みは対象外です。</li>
+    <li>当初の内容にない機能の追加は、別途お見積もりになります。</li>
+  </ul>
+</section>
+
+<section id="contact">
+  <div class="contact">
+    <h2 style="margin:0">ご依頼・ご相談</h2>
+    <p style="margin:8px 0 0;color:#374151">ご依頼はココナラで受け付けています。</p>
+    <a class="btn" id="coconala" aria-disabled="true">ココナラ（準備中）</a>
+  </div>
+</section>
+</main>
+
+<footer>© shig-dtm</footer>
+<script>
+// ココナラの出品ページができたら、このURLを入れる
+const COCONALA_URL = '';
+if (COCONALA_URL) {
+  const a = document.getElementById('coconala');
+  a.href = COCONALA_URL;
+  a.textContent = 'ココナラで相談する';
+  a.removeAttribute('aria-disabled');
+  a.target = '_blank';
+  a.rel = 'noopener';
+}
+</script>
+</body>
+</html>
